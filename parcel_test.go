@@ -2,7 +2,6 @@ package main
 
 import (
 	"database/sql"
-	//"fmt"
 	"math/rand"
 	"testing"
 	"time"
@@ -96,7 +95,7 @@ func TestSetAddress(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что адрес обновился
 	updatedParcel, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, newAddress, updatedParcel.Address)
+	assert.Equal(t, newAddress, updatedParcel.Address)
 }
 
 // TestSetStatus проверяет обновление статуса
@@ -125,7 +124,7 @@ func TestSetStatus(t *testing.T) {
 	// получите добавленную посылку и убедитесь, что статус обновился
 	updatedParcel, err := store.Get(id)
 	require.NoError(t, err)
-	require.Equal(t, newStatus, updatedParcel.Status)
+	assert.Equal(t, newStatus, updatedParcel.Status)
 }
 
 // TestGetByClient проверяет получение посылок по идентификатору клиента
@@ -165,19 +164,19 @@ func TestGetByClient(t *testing.T) {
 	// get by client
 	storedParcels, err := store.GetByClient(client)
 	require.NoError(t, err)
-	require.Len(t, storedParcels, len(parcels))
+	assert.Len(t, storedParcels, len(parcels))
 	// убедитесь в отсутствии ошибки
 	// убедитесь, что количество полученных посылок совпадает с количеством добавленных
 
 	// check
 	for _, storedParcel := range storedParcels {
 		expected, ok := parcelMap[storedParcel.Number]
-		require.True(t, ok)
+		assert.True(t, ok)
 
-		require.Equal(t, expected.Client, storedParcel.Client)
-		require.Equal(t, expected.Status, storedParcel.Status)
-		require.Equal(t, expected.Address, storedParcel.Address)
-		require.Equal(t, expected.CreatedAt, storedParcel.CreatedAt)
+		assert.Equal(t, expected.Client, storedParcel.Client)
+		assert.Equal(t, expected.Status, storedParcel.Status)
+		assert.Equal(t, expected.Address, storedParcel.Address)
+		assert.Equal(t, expected.CreatedAt, storedParcel.CreatedAt)
 		// в parcelMap лежат добавленные посылки, ключ - идентификатор посылки, значение - сама посылка
 		// убедитесь, что все посылки из storedParcels есть в parcelMap
 		// убедитесь, что значения полей полученных посылок заполнены верно

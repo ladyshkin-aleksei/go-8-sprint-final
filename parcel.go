@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"log"
 
 	_ "modernc.org/sqlite"
 )
@@ -48,9 +49,9 @@ func (s ParcelStore) Get(number int) (Parcel, error) {
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return p, errors.New("parcel not found")
+			return Parcel{}, errors.New("parcel not found")
 		}
-		return p, err
+		return Parcel{}, err
 	}
 
 	return p, nil
@@ -80,6 +81,11 @@ func (s ParcelStore) GetByClient(client int) ([]Parcel, error) {
 		}
 		res = append(res, p)
 	}
+	err = rows.Err()
+
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	return res, nil
 }
@@ -106,33 +112,13 @@ func (s ParcelStore) SetStatus(number int, status string) error {
 func (s ParcelStore) SetAddress(number int, address string) error {
 	// реализуйте обновление адреса в таблице parcel
 	// менять адрес можно только если значение статуса registered
+	_, err := s.db.Exec("UPDATE parcel SET address = :address WHERE number = :number AND status = :status",
+		sql.Named("address", address),
+		sql.Named("number", number),
+		sql.Named("status", ParcelStatusRegistered))
 
-	var status string
-	err := s.db.QueryRow("SELECT status FROM parcel WHERE number = ?", number).Scan(&status)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return errors.New("parcel not found")
-		}
-		return err
-	}
-
-	// Можно менять адрес только для посылок со статусом "registered"
-	if status != ParcelStatusRegistered {
-		return errors.New("cannot update address: parcel is not in registered status")
-	}
-
-	result, err := s.db.Exec("UPDATE parcel SET address = ? WHERE number = ?", address, number)
 	if err != nil {
 		return err
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rowsAffected == 0 {
-		return errors.New("parcel not found")
 	}
 
 	return nil
@@ -141,32 +127,12 @@ func (s ParcelStore) SetAddress(number int, address string) error {
 func (s ParcelStore) Delete(number int) error {
 	// реализуйте удаление строки из таблицы parcel
 	// удалять строку можно только если значение статуса registered
-	var status string
-	err := s.db.QueryRow("SELECT status FROM parcel WHERE number = ?", number).Scan(&status)
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return errors.New("parcel not found")
-		}
-		return err
-	}
+	_, err := s.db.Exec("DELETE FROM parcel WHERE number = :number AND status = :status",
+		sql.Named("number", number),
+		sql.Named("status", ParcelStatusRegistered))
 
-	// Можно удалять только посылки со статусом "registered"
-	if status != ParcelStatusRegistered {
-		return errors.New("cannot delete parcel: parcel is not in registered status")
-	}
-
-	result, err := s.db.Exec("DELETE FROM parcel WHERE number = ?", number)
 	if err != nil {
 		return err
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rowsAffected == 0 {
-		return errors.New("parcel not found")
 	}
 
 	return nil
